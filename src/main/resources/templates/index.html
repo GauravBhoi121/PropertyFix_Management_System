@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PropertyFix — Property Maintenance Management</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #0c1524; --navy2: #111e33; --navy3: #162340;
+            --card: #1a2a45; --card2: #1f3050;
+            --amber: #f5a623; --amber2: #fbbf24; --amber-dim: rgba(245,166,35,0.12);
+            --green: #22c55e; --green-dim: rgba(34,197,94,0.12);
+            --red: #ef4444; --red-dim: rgba(239,68,68,0.12);
+            --blue: #3b82f6; --blue-dim: rgba(59,130,246,0.12);
+            --purple: #a855f7; --purple-dim: rgba(168,85,247,0.12);
+            --text: #e8edf5; --text2: #8fa3c0; --text3: #5c7494;
+            --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.12);
+            --radius: 14px; --radius-sm: 8px;
+            --shadow: 0 8px 32px rgba(0,0,0,0.4); --shadow-lg: 0 24px 64px rgba(0,0,0,0.5);
+        }
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+        html{scroll-behavior:smooth;}
+        body{font-family:'DM Sans',sans-serif;background:var(--navy);color:var(--text);min-height:100vh;overflow-x:hidden;}
+        h1,h2,h3,h4,h5{font-family:'Syne',sans-serif;}
+        ::-webkit-scrollbar{width:6px;height:6px;}
+        ::-webkit-scrollbar-track{background:var(--navy2);}
+        ::-webkit-scrollbar-thumb{background:var(--card2);border-radius:3px;}
+        /* TOAST */
+        #toast-container{position:fixed;top:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:10px;}
+        .toast{background:var(--card2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:14px 20px;font-size:14px;font-weight:500;display:flex;align-items:center;gap:10px;box-shadow:var(--shadow);min-width:280px;animation:slideIn .3s ease;}
+        .toast.success{border-left:3px solid var(--green);}
+        .toast.error{border-left:3px solid var(--red);}
+        .toast.info{border-left:3px solid var(--blue);}
+        @keyframes slideIn{from{transform:translateX(40px);opacity:0}to{transform:translateX(0);opacity:1}}
+        @keyframes fadeOut{to{opacity:0;transform:translateX(40px)}}
+        /* MODAL */
+        .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.65);backdrop-filter:blur(4px);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;}
+        .modal-overlay.active{display:flex;animation:fadeIn .2s ease;}
+        .modal{background:var(--card);border:1px solid var(--border2);border-radius:18px;padding:32px;width:100%;max-width:520px;box-shadow:var(--shadow-lg);animation:scaleIn .25s ease;}
+        .modal.wide{max-width:680px;}
+        @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+        @keyframes scaleIn{from{transform:scale(.95);opacity:0}to{transform:scale(1);opacity:1}}
+        .modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
+        .modal-title{font-size:20px;font-weight:700;}
+        .modal-close{width:32px;height:32px;border-radius:50%;background:var(--card2);border:none;color:var(--text2);cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+        .modal-close:hover{background:var(--red);color:#fff;}
+        /* FORMS */
+        .form-group{margin-bottom:18px;}
+        .form-group label{display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:8px;}
+        .form-group input,.form-group select,.form-group textarea{width:100%;background:var(--navy2);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);padding:12px 14px;font-size:14px;font-family:'DM Sans',sans-serif;transition:border-color .2s,box-shadow .2s;outline:none;}
+        .form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--amber);box-shadow:0 0 0 3px var(--amber-dim);}
+        .form-group select option{background:var(--navy2);}
+        .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+        /* BUTTONS */
+        .btn{padding:11px 22px;border-radius:var(--radius-sm);font-size:14px;font-weight:600;border:none;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:8px;font-family:'DM Sans',sans-serif;}
+        .btn-primary{background:var(--amber);color:var(--navy);}
+        .btn-primary:hover{background:var(--amber2);transform:translateY(-1px);box-shadow:0 4px 16px rgba(245,166,35,0.35);}
+        .btn-secondary{background:var(--card2);color:var(--text);border:1px solid var(--border2);}
+        .btn-secondary:hover{border-color:var(--amber);color:var(--amber);}
+        .btn-danger{background:var(--red-dim);color:var(--red);border:1px solid rgba(239,68,68,0.3);}
+        .btn-danger:hover{background:var(--red);color:#fff;}
+        .btn-success{background:var(--green-dim);color:var(--green);border:1px solid rgba(34,197,94,0.3);}
+        .btn-success:hover{background:var(--green);color:#fff;}
+        .btn-sm{padding:7px 14px;font-size:12px;}
+        .btn-icon{width:34px;height:34px;padding:0;justify-content:center;border-radius:var(--radius-sm);}
+        /* BADGES */
+        .badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;}
+        .badge-amber{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(245,166,35,0.3);}
+        .badge-green{background:var(--green-dim);color:var(--green);border:1px solid rgba(34,197,94,0.3);}
+        .badge-red{background:var(--red-dim);color:var(--red);border:1px solid rgba(239,68,68,0.3);}
+        .badge-blue{background:var(--blue-dim);color:var(--blue);border:1px solid rgba(59,130,246,0.3);}
+        .badge-purple{background:var(--purple-dim);color:var(--purple);border:1px solid rgba(168,85,247,0.3);}
+        .badge-gray{background:rgba(255,255,255,0.06);color:var(--text2);border:1px solid var(--border);}
+        /* TABLES */
+        .table-wrap{overflow-x:auto;margin-top:16px;}
+        table{width:100%;border-collapse:collapse;font-size:14px;}
+        thead th{text-align:left;padding:10px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);border-bottom:1px solid var(--border);}
+        tbody tr{border-bottom:1px solid var(--border);transition:background .15s;}
+        tbody tr:hover{background:rgba(255,255,255,0.025);}
+        tbody td{padding:13px 14px;color:var(--text);vertical-align:middle;}
+        tbody tr:last-child{border-bottom:none;}
+        /* LOGIN */
+        #login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--navy);background-image:radial-gradient(ellipse 80% 60% at 20% 0%,rgba(245,166,35,0.08) 0%,transparent 60%),radial-gradient(ellipse 60% 80% at 80% 100%,rgba(59,130,246,0.06) 0%,transparent 60%);position:relative;overflow:hidden;}
+        .login-grid-bg{position:absolute;inset:0;opacity:.03;background-image:linear-gradient(var(--border2) 1px,transparent 1px),linear-gradient(90deg,var(--border2) 1px,transparent 1px);background-size:40px 40px;}
+        .login-box{background:var(--card);border:1px solid var(--border2);border-radius:24px;padding:48px;width:100%;max-width:440px;box-shadow:var(--shadow-lg);position:relative;z-index:1;animation:scaleIn .4s ease;}
+        .login-logo{display:flex;align-items:center;gap:12px;margin-bottom:36px;}
+        .login-logo-icon{width:48px;height:48px;border-radius:14px;background:var(--amber);display:flex;align-items:center;justify-content:center;font-size:22px;}
+        .login-logo-text{font-family:'Syne',sans-serif;}
+        .login-logo-text span:first-child{font-size:22px;font-weight:800;display:block;line-height:1;}
+        .login-logo-text span:last-child{font-size:11px;color:var(--text2);letter-spacing:.08em;text-transform:uppercase;}
+        .login-title{font-size:26px;font-weight:800;margin-bottom:6px;}
+        .login-sub{color:var(--text2);font-size:14px;margin-bottom:32px;}
+        .role-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:28px;background:var(--navy2);border-radius:10px;padding:5px;}
+        .role-tab{padding:10px 6px;border-radius:7px;border:none;background:transparent;color:var(--text2);font-size:13px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s;text-align:center;}
+        .role-tab.active{background:var(--amber);color:var(--navy);box-shadow:0 2px 8px rgba(245,166,35,0.4);}
+        .login-hint{background:var(--navy2);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:24px;font-size:12px;color:var(--text2);border:1px solid var(--border);}
+        .login-hint strong{color:var(--amber);}
+        .login-footer{text-align:center;margin-top:20px;font-size:12px;color:var(--text3);}
+        /* APP LAYOUT */
+        #app{display:none;min-height:100vh;}
+        .app-layout{display:flex;min-height:100vh;}
+        .sidebar{width:260px;background:var(--navy2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:100;transition:transform .3s;}
+        .sidebar-header{padding:24px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;}
+        .sidebar-logo{width:38px;height:38px;border-radius:10px;background:var(--amber);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+        .sidebar-brand{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;line-height:1;}
+        .sidebar-role{font-size:11px;color:var(--amber);text-transform:uppercase;letter-spacing:.07em;margin-top:2px;}
+        .sidebar-nav{flex:1;padding:16px 12px;overflow-y:auto;}
+        .nav-section-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text3);padding:8px 10px 6px;margin-top:8px;}
+        .nav-item{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:var(--radius-sm);color:var(--text2);font-size:14px;font-weight:500;cursor:pointer;transition:all .2s;margin-bottom:2px;border:none;background:none;width:100%;text-align:left;font-family:'DM Sans',sans-serif;}
+        .nav-item:hover{background:var(--card);color:var(--text);}
+        .nav-item.active{background:var(--amber-dim);color:var(--amber);font-weight:600;}
+        .nav-item .nav-icon{font-size:17px;width:20px;text-align:center;flex-shrink:0;}
+        .sidebar-footer{padding:16px 12px;border-top:1px solid var(--border);}
+        .user-card{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--radius-sm);background:var(--card);}
+        .user-avatar{width:38px;height:38px;border-radius:50%;background:var(--amber);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;color:var(--navy);flex-shrink:0;font-family:'Syne',sans-serif;}
+        .user-info{flex:1;min-width:0;}
+        .user-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+        .user-email{font-size:11px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+        .logout-btn{width:30px;height:30px;border-radius:var(--radius-sm);background:var(--red-dim);border:none;color:var(--red);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;transition:all .2s;flex-shrink:0;}
+        .logout-btn:hover{background:var(--red);color:#fff;}
+        .main-content{flex:1;margin-left:260px;display:flex;flex-direction:column;}
+        .topbar{padding:20px 32px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--navy2);position:sticky;top:0;z-index:50;}
+        .topbar-title{font-size:22px;font-weight:800;}
+        .topbar-actions{display:flex;align-items:center;gap:12px;}
+        .page-content{padding:32px;flex:1;}
+        /* STATS */
+        .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;margin-bottom:32px;}
+        .stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:22px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;}
+        .stat-card:hover{transform:translateY(-2px);box-shadow:var(--shadow);}
+        .stat-card::before{content:'';position:absolute;top:0;right:0;width:80px;height:80px;border-radius:0 0 0 80px;opacity:.08;}
+        .stat-card.amber::before{background:var(--amber);}
+        .stat-card.green::before{background:var(--green);}
+        .stat-card.blue::before{background:var(--blue);}
+        .stat-card.red::before{background:var(--red);}
+        .stat-card.purple::before{background:var(--purple);}
+        .stat-icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:16px;}
+        .stat-card.amber .stat-icon{background:var(--amber-dim);}
+        .stat-card.green .stat-icon{background:var(--green-dim);}
+        .stat-card.blue .stat-icon{background:var(--blue-dim);}
+        .stat-card.red .stat-icon{background:var(--red-dim);}
+        .stat-card.purple .stat-icon{background:var(--purple-dim);}
+        .stat-num{font-family:'Syne',sans-serif;font-size:32px;font-weight:800;line-height:1;margin-bottom:6px;}
+        .stat-label{font-size:13px;color:var(--text2);font-weight:500;}
+        /* SECTION CARDS */
+        .section-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:24px;}
+        .section-card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+        .section-card-title{font-size:17px;font-weight:700;display:flex;align-items:center;gap:10px;}
+        /* PROPERTY CARDS */
+        .property-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px;}
+        .property-card{background:var(--navy2);border:1px solid var(--border);border-radius:var(--radius);padding:20px;transition:all .2s;}
+        .property-card:hover{border-color:var(--amber);transform:translateY(-2px);}
+        .property-card-top{display:flex;justify-content:space-between;margin-bottom:14px;}
+        .property-icon{font-size:28px;margin-bottom:8px;}
+        .property-name{font-size:16px;font-weight:700;margin-bottom:4px;}
+        .property-address{font-size:12px;color:var(--text2);}
+        .property-meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;}
+        .property-actions{display:flex;gap:8px;}
+        /* ISSUE CARDS */
+        .issue-card{background:var(--navy2);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:14px;transition:border-color .2s;}
+        .issue-card:hover{border-color:var(--border2);}
+        .issue-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+        .issue-title{font-size:15px;font-weight:700;}
+        .issue-meta{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--text2);margin-bottom:8px;}
+        .issue-meta-item{display:flex;align-items:center;gap:4px;}
+        .issue-desc{font-size:13px;color:var(--text2);margin-bottom:12px;line-height:1.5;}
+        .issue-actions{display:flex;gap:8px;flex-wrap:wrap;}
+        .priority-dot{width:8px;height:8px;border-radius:50%;display:inline-block;}
+        .priority-dot.HIGH,.priority-dot.URGENT{background:var(--red);}
+        .priority-dot.MEDIUM{background:var(--amber);}
+        .priority-dot.LOW{background:var(--green);}
+        /* TECH CARDS */
+        .tech-card{display:flex;align-items:center;gap:14px;padding:14px;background:var(--navy2);border:1px solid var(--border);border-radius:var(--radius-sm);transition:all .2s;}
+        .tech-card:hover{border-color:var(--border2);}
+        .tech-avatar{width:44px;height:44px;border-radius:50%;background:var(--amber-dim);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;color:var(--amber);flex-shrink:0;}
+        .tech-info{flex:1;}
+        .tech-name{font-size:14px;font-weight:700;}
+        .tech-spec{font-size:12px;color:var(--text2);margin-top:2px;}
+        /* TIMELINE */
+        .timeline{position:relative;padding-left:24px;}
+        .timeline::before{content:'';position:absolute;left:7px;top:0;bottom:0;width:2px;background:var(--border);}
+        .timeline-item{position:relative;margin-bottom:18px;}
+        .timeline-dot{position:absolute;left:-20px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--amber);border:2px solid var(--navy);}
+        .timeline-time{font-size:11px;color:var(--text3);margin-bottom:4px;}
+        .timeline-text{font-size:13px;color:var(--text);line-height:1.5;}
+        /* EMPTY STATE */
+        .empty-state{text-align:center;padding:60px 20px;color:var(--text2);}
+        .empty-state .big-icon{font-size:48px;margin-bottom:16px;}
+        /* FEEDBACK BOX */
+        .feedback-box{background:var(--navy);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;font-size:13px;color:var(--text2);line-height:1.5;}
+        .divider{height:1px;background:var(--border);margin:20px 0;}
+        /* GRID COLS */
+        .cols-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+        /* LOADER */
+        .loader{text-align:center;padding:40px;color:var(--text2);}
+        @media(max-width:900px){
+            .sidebar{transform:translateX(-100%);}
+            .sidebar.open{transform:translateX(0);}
+            .main-content{margin-left:0;}
+            .page-content{padding:20px;}
+            .stats-grid{grid-template-columns:repeat(2,1fr);}
+            .form-row{grid-template-columns:1fr;}
+            #menu-btn{display:flex!important;}
+        }
+    </style>
+</head>
+<body>
+
+<div id="toast-container"></div>
+
+<!-- LOGIN -->
+<div id="login-screen">
+    <div class="login-grid-bg"></div>
+    <div class="login-box">
+        <div class="login-logo">
+            <div class="login-logo-icon">🏠</div>
+            <div class="login-logo-text">
+                <span>PropertyFix</span>
+                <span>Maintenance Management</span>
+            </div>
+        </div>
+        <div class="login-title">Welcome back</div>
+        <div class="login-sub">Sign in to your account to continue</div>
+        <div class="role-tabs">
+            <button class="role-tab active" onclick="selectRole('OWNER')">👑 Owner</button>
+            <button class="role-tab" onclick="selectRole('TENANT')">🏡 Tenant</button>
+            <button class="role-tab" onclick="selectRole('TECHNICIAN')">🔧 Technician</button>
+        </div>
+        <div class="login-hint" id="login-hint">
+            <strong>Demo:</strong> admin@propertyfix.com / admin123
+        </div>
+        <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" id="login-email" placeholder="Enter your email" value="admin@propertyfix.com">
+        </div>
+        <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="login-password" placeholder="Enter your password" value="admin123">
+        </div>
+        <button class="btn btn-primary" id="login-btn" style="width:100%;justify-content:center;padding:14px;" onclick="doLogin()">
+            Sign In →
+        </button>
+        <div class="login-footer">PropertyFix v2.0 — Spring Boot Backend</div>
+    </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+    <div class="app-layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">🏠</div>
+                <div>
+                    <div class="sidebar-brand">PropertyFix</div>
+                    <div class="sidebar-role" id="sidebar-role-label">Owner Panel</div>
+                </div>
+            </div>
+            <nav class="sidebar-nav" id="sidebar-nav"></nav>
+            <div class="sidebar-footer">
+                <div class="user-card">
+                    <div class="user-avatar" id="user-avatar-text">A</div>
+                    <div class="user-info">
+                        <div class="user-name" id="user-display-name">Admin Owner</div>
+                        <div class="user-email" id="user-display-email">admin@propertyfix.com</div>
+                    </div>
+                    <button class="logout-btn" onclick="doLogout()" title="Logout">⏻</button>
+                </div>
+            </div>
+        </aside>
+        <main class="main-content">
+            <div class="topbar">
+                <div style="display:flex;align-items:center;gap:16px;">
+                    <button style="display:none;background:none;border:none;color:var(--text);font-size:22px;cursor:pointer;" id="menu-btn" onclick="toggleSidebar()">☰</button>
+                    <div class="topbar-title" id="topbar-title">Dashboard</div>
+                </div>
+                <div class="topbar-actions">
+                    <span style="font-size:12px;color:var(--text3);" id="topbar-date"></span>
+                </div>
+            </div>
+            <div class="page-content" id="page-content">
+                <div class="loader">Loading...</div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay">
+    <div class="modal" id="modal-box">
+        <div class="modal-header">
+            <div class="modal-title" id="modal-title">Modal</div>
+            <button class="modal-close" onclick="closeModal()">✕</button>
+        </div>
+        <div id="modal-body"></div>
+    </div>
+</div>
+<div class="modal-overlay" id="view-modal-overlay">
+    <div class="modal wide" id="view-modal-box">
+        <div class="modal-header">
+            <div class="modal-title" id="view-modal-title">Details</div>
+            <button class="modal-close" onclick="closeViewModal()">✕</button>
+        </div>
+        <div id="view-modal-body"></div>
+    </div>
+</div>
+
+<script>
+    // ══════════════════════════════════════════════════════════
+    // API CLIENT
+    // ══════════════════════════════════════════════════════════
+    const BASE = '';
+    let token = localStorage.getItem('pfix_token');
+    let currentUser = JSON.parse(localStorage.getItem('pfix_user') || 'null');
+
+    async function api(path, method='GET', body=null) {
+        const opts = {
+            method,
+            headers: { 'Content-Type': 'application/json' }
+        };
+        if (token) opts.headers['Authorization'] = 'Bearer ' + token;
+        if (body) opts.body = JSON.stringify(body);
+        const res = await fetch(BASE + path, opts);
+        if (res.status === 401) { doLogout(); throw new Error('Unauthorized'); }
+        if (!res.ok) {
+            const msg = await res.text().catch(()=>'Error');
+            throw new Error(msg || 'Request failed');
+        }
+        if (res.status === 204) return null;
+        return res.json();
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // AUTH
+    // ══════════════════════════════════════════════════════════
+    const roleHints = {
+        OWNER: '<strong>Demo:</strong> admin@propertyfix.com / admin123',
+        TENANT: '<strong>Demo:</strong> rahul@email.com / tenant123',
+        TECHNICIAN: '<strong>Demo:</strong> suresh@tech.com / tech123'
+    };
+    const roleDemos = {
+        OWNER: ['admin@propertyfix.com','admin123'],
+        TENANT: ['rahul@email.com','tenant123'],
+        TECHNICIAN: ['suresh@tech.com','tech123']
+    };
+    let selectedRole = 'OWNER';
+
+    function selectRole(role) {
+        selectedRole = role;
+        document.querySelectorAll('.role-tab').forEach((t,i) => {
+            t.classList.toggle('active', ['OWNER','TENANT','TECHNICIAN'][i] === role);
+        });
+        document.getElementById('login-hint').innerHTML = roleHints[role];
+        document.getElementById('login-email').value = roleDemos[role][0];
+        document.getElementById('login-password').value = roleDemos[role][1];
+    }
+
+    async function doLogin() {
+        const email = document.getElementById('login-email').value.trim();
+        const pass  = document.getElementById('login-password').value.trim();
+        if (!email || !pass) { toast('Please enter credentials','error'); return; }
+        const btn = document.getElementById('login-btn');
+        btn.textContent = 'Signing in...'; btn.disabled = true;
+        try {
+            const data = await api('/api/auth/login','POST',{email,password:pass});
+            token = data.token;
+            currentUser = data;
+            localStorage.setItem('pfix_token', token);
+            localStorage.setItem('pfix_user', JSON.stringify(data));
+            launchApp(data.role);
+        } catch(e) {
+            toast('Invalid email or password','error');
+        } finally {
+            btn.textContent = 'Sign In →'; btn.disabled = false;
+        }
+    }
+
+    function doLogout() {
+        token = null; currentUser = null;
+        localStorage.removeItem('pfix_token');
+        localStorage.removeItem('pfix_user');
+        document.getElementById('login-screen').style.display = 'flex';
+        document.getElementById('app').style.display = 'none';
+        toast('Logged out successfully','info');
+    }
+
+    function launchApp(role) {
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('app').style.display = 'block';
+        const roleLabels = {OWNER:'Owner / Admin', TENANT:'Tenant Panel', TECHNICIAN:'Technician Panel'};
+        document.getElementById('sidebar-role-label').textContent = roleLabels[role] || role;
+        document.getElementById('user-display-name').textContent = currentUser.name;
+        document.getElementById('user-display-email').textContent = currentUser.email;
+        document.getElementById('user-avatar-text').textContent = currentUser.name[0].toUpperCase();
+        document.getElementById('topbar-date').textContent = new Date().toLocaleDateString('en-IN',{dateStyle:'long'});
+        buildNav(role);
+        const startPage = role==='OWNER'?'dashboard':role==='TENANT'?'my-property':'my-tasks';
+        navigateTo(startPage);
+        toast(`Welcome back, ${currentUser.name}! 👋`,'success');
+    }
+
+    // Auto-login if token exists
+    if (token && currentUser) {
+        launchApp(currentUser.role);
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // NAVIGATION
+    // ══════════════════════════════════════════════════════════
+    const NAV_CONFIG = {
+        OWNER: [
+            {section:'Overview'},
+            {id:'dashboard',label:'Dashboard',icon:'📊'},
+            {section:'Properties'},
+            {id:'properties',label:'Properties',icon:'🏢'},
+            {id:'tenants',label:'Tenants',icon:'👥'},
+            {section:'Team'},
+            {id:'technicians',label:'Technicians',icon:'🔧'},
+            {section:'Issues'},
+            {id:'all-issues',label:'All Issues',icon:'⚠️'},
+            {id:'assign-tech',label:'Assign Technicians',icon:'📋'},
+        ],
+        TENANT: [
+            {section:'My Portal'},
+            {id:'my-property',label:'My Property',icon:'🏡'},
+            {id:'my-issues',label:'My Issues',icon:'📝'},
+            {id:'new-issue',label:'Report Issue',icon:'➕'},
+            {section:'Support'},
+            {id:'my-technician',label:'My Technician',icon:'🔧'},
+            {id:'issue-status',label:'Issue Status',icon:'📡'},
+        ],
+        TECHNICIAN: [
+            {section:'My Work'},
+            {id:'my-tasks',label:'My Tasks',icon:'📋'},
+            {id:'submit-feedback',label:'Submit Feedback',icon:'💬'},
+        ]
+    };
+
+    function buildNav(role) {
+        const nav = document.getElementById('sidebar-nav');
+        nav.innerHTML = '';
+        (NAV_CONFIG[role]||[]).forEach(item => {
+            if (item.section) {
+                const el = document.createElement('div');
+                el.className = 'nav-section-label'; el.textContent = item.section;
+                nav.appendChild(el);
+            } else {
+                const el = document.createElement('button');
+                el.className = 'nav-item'; el.dataset.page = item.id;
+                el.innerHTML = `<span class="nav-icon">${item.icon}</span>${item.label}`;
+                el.onclick = () => navigateTo(item.id);
+                nav.appendChild(el);
+            }
+        });
+    }
+
+    const TITLES = {
+        dashboard:'Dashboard', properties:'Properties', tenants:'Tenants',
+        technicians:'Technicians', 'all-issues':'All Issues', 'assign-tech':'Assign Technicians',
+        'my-property':'My Property', 'my-issues':'My Issues', 'new-issue':'Report New Issue',
+        'my-technician':'My Technician', 'issue-status':'Issue Status',
+        'my-tasks':'My Tasks', 'submit-feedback':'Submit Feedback'
+    };
+
+    function navigateTo(pageId) {
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.page===pageId));
+        document.getElementById('topbar-title').textContent = TITLES[pageId] || pageId;
+        const c = document.getElementById('page-content');
+        c.innerHTML = '<div class="loader">⏳ Loading...</div>';
+        const renderers = {
+            dashboard: renderDashboard,
+            properties: renderProperties,
+            tenants: renderTenants,
+            technicians: renderTechnicians,
+            'all-issues': renderAllIssues,
+            'assign-tech': renderAssignTech,
+            'my-property': renderMyProperty,
+            'my-issues': renderMyIssues,
+            'new-issue': renderNewIssue,
+            'my-technician': renderMyTechnician,
+            'issue-status': renderIssueStatus,
+            'my-tasks': renderMyTasks,
+            'submit-feedback': renderSubmitFeedback,
+        };
+        if (renderers[pageId]) renderers[pageId](c);
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // HELPERS
+    // ══════════════════════════════════════════════════════════
+    function emptyState(icon, msg) {
+        return `<div class="empty-state"><div class="big-icon">${icon}</div><p>${msg}</p></div>`;
+    }
+    function statusBadge(s) {
+        const map = {OPEN:'badge-red','IN_PROGRESS':'badge-amber',RESOLVED:'badge-green'};
+        const labels = {OPEN:'Open',IN_PROGRESS:'In Progress',RESOLVED:'Resolved'};
+        return `<span class="badge ${map[s]||'badge-gray'}">${labels[s]||s}</span>`;
+    }
+    function priorityBadge(p) {
+        const map = {HIGH:'badge-red',URGENT:'badge-red',MEDIUM:'badge-amber',LOW:'badge-green'};
+        return `<span class="badge ${map[p]||'badge-gray'}">${p||''}</span>`;
+    }
+    function fmtDate(d) {
+        if (!d) return '—';
+        return new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+    }
+    function fmtDateTime(d) {
+        if (!d) return '—';
+        return new Date(d).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'});
+    }
+    function v(id) { const e = document.getElementById(id); return e ? e.value.trim() : ''; }
+    function showModal(title, body, wide=false) {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-body').innerHTML = body;
+        document.getElementById('modal-box').className = 'modal' + (wide?' wide':'');
+        document.getElementById('modal-overlay').classList.add('active');
+    }
+    function closeModal() { document.getElementById('modal-overlay').classList.remove('active'); }
+    function showViewModal(title, body) {
+        document.getElementById('view-modal-title').textContent = title;
+        document.getElementById('view-modal-body').innerHTML = body;
+        document.getElementById('view-modal-overlay').classList.add('active');
+    }
+    function closeViewModal() { document.getElementById('view-modal-overlay').classList.remove('active'); }
+    document.getElementById('modal-overlay').addEventListener('click', function(e){ if(e.target===this) closeModal(); });
+    document.getElementById('view-modal-overlay').addEventListener('click', function(e){ if(e.target===this) closeViewModal(); });
+    function toast(msg, type='info') {
+        const icons={success:'✅',error:'❌',info:'ℹ️'};
+        const el = document.createElement('div');
+        el.className = `toast ${type}`;
+        el.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
+        document.getElementById('toast-container').appendChild(el);
+        setTimeout(() => { el.style.animation='fadeOut .3s ease forwards'; setTimeout(()=>el.remove(),300); }, 3000);
+    }
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+    // ══════════════════════════════════════════════════════════
+    // OWNER — DASHBOARD
+    // ══════════════════════════════════════════════════════════
+    async function renderDashboard(c) {
+        try {
+            const [stats, issues, techs] = await Promise.all([
+                api('/api/dashboard/stats'),
+                api('/api/issues'),
+                api('/api/users/technicians')
+            ]);
+            const recent = issues.slice(-5).reverse();
+            c.innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-card amber"><div class="stat-icon">🏢</div><div class="stat-num">${stats.totalProperties}</div><div class="stat-label">Total Properties</div></div>
+      <div class="stat-card blue"><div class="stat-icon">👥</div><div class="stat-num">${stats.totalTenants}</div><div class="stat-label">Active Tenants</div></div>
+      <div class="stat-card purple"><div class="stat-icon">🔧</div><div class="stat-num">${stats.totalTechnicians}</div><div class="stat-label">Technicians</div></div>
+      <div class="stat-card red"><div class="stat-icon">⚠️</div><div class="stat-num">${stats.openIssues}</div><div class="stat-label">Open Issues</div></div>
+      <div class="stat-card amber"><div class="stat-icon">🔄</div><div class="stat-num">${stats.inProgressIssues}</div><div class="stat-label">In Progress</div></div>
+      <div class="stat-card green"><div class="stat-icon">✅</div><div class="stat-num">${stats.resolvedIssues}</div><div class="stat-label">Resolved</div></div>
+    </div>
+    <div class="cols-2">
+      <div class="section-card">
+        <div class="section-card-header">
+          <div class="section-card-title">⚠️ Recent Issues</div>
+          <button class="btn btn-secondary btn-sm" onclick="navigateTo('all-issues')">View All</button>
+        </div>
+        ${!recent.length ? emptyState('⚠️','No issues yet.') : recent.map(i=>`
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border);">
+            <div>
+              <div style="font-size:13px;font-weight:600;">${i.title}</div>
+              <div style="font-size:11px;color:var(--text3);">${i.tenantName||'—'} · ${fmtDate(i.createdAt)}</div>
+            </div>
+            ${statusBadge(i.status)}
+          </div>
+        `).join('')}
+      </div>
+      <div class="section-card">
+        <div class="section-card-header">
+          <div class="section-card-title">🔧 Technician Status</div>
+          <button class="btn btn-secondary btn-sm" onclick="navigateTo('technicians')">Manage</button>
+        </div>
+        ${techs.map(t=>`
+          <div class="tech-card" style="margin-bottom:10px;">
+            <div class="tech-avatar">${t.name[0]}</div>
+            <div class="tech-info"><div class="tech-name">${t.name}</div><div class="tech-spec">${t.specialty||'General'}</div></div>
+            <span class="badge ${t.techStatus==='available'?'badge-green':t.techStatus==='busy'?'badge-amber':'badge-gray'}">${t.techStatus||'—'}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
+        } catch(e) { c.innerHTML = `<p style="color:var(--red)">Error loading dashboard: ${e.message}</p>`; }
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // OWNER — PROPERTIES
+    // ══════════════════════════════════════════════════════════
+    async function renderProperties(c) {
+        try {
+            const props = await api('/api/properties');
+            c.innerHTML = `
+    <div class="section-card">
+      <div class="section-card-header">
+        <div class="section-card-title">🏢 All Properties <span class="badge badge-amber">${props.length}</span></div>
+        <button class="btn btn-primary" onclick="showAddProperty()">+ Add Property</button>
+      </div>
+      ${!props.length ? emptyState('🏢','No properties added yet.') : `
+      <div class="property-grid">
+        ${props.map(p=>`
+          <div class="property-card">
+            <div class="property-card-top">
+              <div>
+                <div class="property-icon">${p.type==='Villa'?'🏡':p.type==='Commercial'?'🏗️':'🏢'}</div>
+                <div class="property-name">${p.name}</div>
+                <div class="property-address">📍 ${p.address}</div>
+              </div>
+              <span class="badge ${p.status==='occupied'?'badge-green':'badge-gray'}">${p.status||'vacant'}</span>
+            </div>
+            <div class="property-meta">
+              <span class="badge badge-blue">${p.type||'—'}</span>
+              ${p.units?`<span class="badge badge-gray">📐 ${p.units}</span>`:''}
+              ${p.tenantName?`<span class="badge badge-purple">👤 ${p.tenantName}</span>`:''}
+            </div>
+            <div class="property-actions">
+              <button class="btn btn-secondary btn-sm" onclick="showEditProperty(${p.id})">✏️ Edit</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteProperty(${p.id})">🗑 Delete</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>`}
+    </div>`;
+        } catch(e) { c.innerHTML = `<p style="color:var(--red)">Error: ${e.message}</p>`; }
+    }
+
+    async function showAddProperty() {
+        const tenants = await api('/api/users/tenants');
+        showModal('Add New Property', `
+    <div class="form-group"><label>Property Name</label><input type="text" id="m-pname" placeholder="e.g. Sunrise Apartments"></div>
+    <div class="form-group"><label>Address</label><input type="text" id="m-paddress" placeholder="Full address"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Type</label>
+        <select id="m-ptype"><option>Apartment</option><option>Villa</option><option>Commercial</option><option>Studio</option></select>
+      </div>
+      <div class="form-group"><label>Units / Size</label><input type="text" id="m-punits" placeholder="e.g. 2B2B or 1200 sqft"></div>
+    </div>
+    <div class="form-group"><label>Status</label>
+      <select id="m-pstatus"><option value="vacant">Vacant</option><option value="occupied">Occupied</option></select>
+    </div>
+    <div class="form-group"><label>Assign Tenant (optional)</label>
+      <select id="m-ptenant">
+        <option value="">-- No Tenant --</option>
+        ${tenants.map(t=>`<option value="${t.id}">${t.name} (${t.email})</option>`).join('')}
+      </select>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px;">
+      <button class="btn btn-primary" style="flex:1" onclick="saveProperty()">Save Property</button>
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+    </div>
+  `);
+    }
+
+    async function saveProperty(editId) {
+        const body = { name:v('m-pname'), address:v('m-paddress'), type:v('m-ptype'), units:v('m-punits'), status:v('m-pstatus'), tenantId: v('m-ptenant')||null };
+        if (!body.name || !body.address) { toast('Fill required fields','error'); return; }
+        if (body.tenantId) body.tenantId = Number(body.tenantId);
+        try {
+            if (editId) { await api(`/api/properties/${editId}`, 'PUT', body); toast('Property updated!','success'); }
+            else { await api('/api/properties','POST',body); toast('Property added!','success'); }
+            closeModal(); navigateTo('properties');
+        } catch(e) { toast(e.message,'error'); }
+    }
+
+    async function showEditProperty(id) {
+        const [p, tenants] = await Promise.all([api(`/api/properties/${id}`), api('/api/users/tenants')]);
+        showModal('Edit Property', `
+    <div class="form-group"><label>Property Name</label><input type="text" id="m-pname" value="${p.name||''}"></div>
+    <div class="form-group"><label>Address</label><input type="text" id="m-paddress" value="${p.address||''}"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Type</label>
+        <select id="m-ptype">
+          ${['Apartment','Villa','Commercial','Studio'].map(t=>`<option ${p.type===t?'selected':''}>${t}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group"><label>Units / Size</label><input type="text" id="m-punits" value="${p.units||''}"></div>
+    </div>
+    <div class="form-group"><label>Status</label>
+      <select id="m-pstatus">
+        <option value="vacant" ${p.status==='vacant'?'selected':''}>Vacant</option>
+        <option value="occupied" ${p.status==='occupied'?'selected':''}>Occupied</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Assign Tenant</label>
+      <select id="m-ptenant">
+        <option value="">-- No Tenant --</option>
+        ${tenants.map(t=>`<option value="${t.id}" ${p.tenantId===t.id?'selected':''}>${t.name}</option>`).join('')}
+      </select>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px;">
+      <button class="btn btn-primary" style="flex:1" onclick="saveProperty(${id})">Update</button>
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+    </div>
+  `);
+    }
+
+    async function deleteProperty(id) {
+        if (!confirm('Delete this property?')) return;
+        try { await api(`/api/properties/${id}`,'DELETE'); toast('Property deleted','info'); navigateTo('properties'); }
+        catch(e) { toast(e.message,'error'); }
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // OWNER — TENANTS
+    // ══════════════════════════════════════════════════════════
+    async function renderTenants(c) {
+        try {
+            const [tenants, props] = await Promise.all([api('/api/users/tenants'), api('/api/properties')]);
+            const propMap = Object.fromEntries(props.map(p=>[p.id, p.name]));
+            c.innerHTML = `
+    <div class="section-card">
+      <div class="section-card-header">
+        <div class="section-card-title">👥 Tenants <span class="badge badge-blue">${tenants.length}</span></div>
+        <button class="btn btn-primary" onclick="showAddTenant()">+ Add Tenant</button>
+      </div>
+      ${!tenants.length ? emptyState('👥','No tenants yet.') : `
+      <div class="table-wrap"><table>
+        <thead><tr><th>Tenant</th><th>Email</th><th>Phone</th><th>Property</th><th>Actions</th></tr></thead>
+        <tbody>
+          ${tenants.map(t=>`
+            <tr>
+              <td><div style="display:flex;align-items:center;gap:10px;">
+                <div style="width:34px;height:34px;border-radius:50%;background:var(--blue-dim);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--blue);font-size:13px;">${t.name[0]}</div>
+                <span style="font-weight:600;">${t.name}</span>
+              </div></td>
+              <td style="color:var(--text2);">${t.email}</td>
+              <td style="color:var(--text2);">${t.phone||'—'}</td>
+              <td>${t.propertyId?`<span class="badge badge-green">${propMap[t.propertyId]||'—'}</span>`:'<span class="badge badge-gray">Unallocated</span>'}</td>
+              <td><div style="display:flex;gap:6px;">
+                <button class="btn btn-secondary btn-sm" onclick="showEditTenant(${t.id})">✏️</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteTenant(${t.id})">🗑</button>
+              </div></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table></div>`}
+    </div>`;
+        } catch(e) { c.innerHTML = `<p style="color:var(--red)">Error: ${e.message}</p>`; }
+    }
+
+    async function showAddTenant() {
+        const props = await api('/api/properties');
+        showModal('Add New Tenant', `
+    <div class="form-row">
+      <div class="form-group"><label>Full Name</label><input type="text" id="m-tname" placeholder="Tenant name"></div>
+      <div class="form-group"><label>Phone</label><input type="text" id="m-tphone" placeholder="Mobile number"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Email</label><input type="email" id="m-temail" placeholder="Email address"></div>
+      <div class="form-group"><label>Password</label><input type="text" id="m-tpass" value="tenant123"></div>
+    </div>
+    <div class="form-group"><label>Assign Property (optional)</label>
+      <select id="m-tprop">
+        <option value="">-- No Property --</option>
+        ${props.filter(p=>p.status!=='occupied').map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}
+      </select>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px;">
+      <button class="btn btn-primary" style="flex:1" onclick="saveTenant()">Add Tenant</button>
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+    </div>
+  `);
+    }
+
+    async function saveTenant(editId) {
+        const body = { name:v('m-tname'), phone:v('m-tphone'), email:v('m-temail'), password:v('m-tpass'), propertyId: v('m-tprop')||null };
+        if (!body.name) { toast('Enter tenant name','error'); return; }
+        if (body.propertyId) body.propertyId = Number(body.propertyId);
+        try {
+            if (editId) { await api(`/api/users/${editId}`,'PUT',body); toast('Tenant updated!','success'); }
+            else { await api('/api/users/tenants','POST',body); toast('Tenant added!','success'); }
+            closeModal(); navigateTo('tenants');
+        } catch(e) { toast(e.message,'error'); }
+    }
+
+    async function showEditTenant(id) {
+        const [t, props] = await Promise.all([api(`/api/users/${id}`), api('/api/properties')]);
+        showModal('Edit Tenant', `
+    <div class="form-row">
+      <div class="form-group"><label>Full Name</label><input type="text" id="m-tname" value="${t.name||''}"></div>
+      <div class="form-group"><label>Phone</label><input type="text" id="m-tphone" value="${t.phone||''}"></div>
+    </div>
+    <div class="form-group"><label>Email (read-only)</label><input type="email" id="m-temail" value="${t.email||''}" readonly style="opacity:.6"></div>
+    <div class="form-group"><label>New Password (leave blank to keep)</label><input type="text" id="m-tpass" placeholder="New password"></div>
+    <div class="form-group"><label>Property</label>
+      <select id="m-tprop">
+        <option value="">-- No Property --</option>
+        ${props.map(p=>`<option value="${p.id}" ${t.propertyId===p.id?'selected':''}>${p.name}</option>`).join('')}
+      </select>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px;">
+      <button class="btn btn-primary" style="flex:1" onclick="saveTenant(${id})">Update</button>
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+    </div>
+  `);
+    }
+
+    async function deleteTenant(id) {
+        if (!confirm('Delete this tenant?')) return;
+        try { await api(`/api/users/${id}`,'DELETE'); toast('Tenant deleted','info'); navigateTo('tenants'); }
+        catch(e) { toast(e.message,'error'); }
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // OWNER — TECHNICIANS
+    // ══════════════════════════════════════════════════════════
+    async function renderTechnicians(c) {
+        try {
+            const techs = await api('/api/users/technicians');
+            c.innerHTML = `
+    <div class="section-card">
+      <div class="section-card-header">
+        <div class="section-card-title">🔧 Technicians <span class="badge badge-purple">${techs.length}</span></div>
+        <button class="btn btn-primary" onclick="showAddTech()">+ Add Technician</button>
+      </div>
+      ${!techs.length ? emptyState('🔧','No technicians yet.') : `
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;">
+        ${techs.map(t=>`
+          <div class="tech-card" style="flex-direction:column;align-items:flex-start;gap:10px;">
+            <div style="display:flex;align-items:center;gap:12px;width:100%;">
+              <div class="tech-avatar">${t.name[0]}</div>
+              <div class="tech-info" style="flex:1">
+                <div class="tech-name">${t.name}</div>
+                <div class="tech-spec">${t.specialty||'General'}</div>
+              </div>
+              <span class="badge ${t.techStatus==='available'?'badge-green':t.techStatus==='busy'?'badge-amber':'badge-gray'}">${t.techStatus||'—'}</span>
+            </div>
+            <div style="font-size:12px;color:var(--text3);">📧 ${t.email} &nbsp; 📱 ${t.phone||'—'}</div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-secondary btn-sm" onclick="showEditTech(${t.id})">✏️ Edit</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteTech(${t.id})">🗑</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>`}
+    </div>`;
+        } catch(e) { c.innerHTML = `<p style="color:var(--red)">Error: ${e.message}</p>`; }
+    }
+
+    function showAddTech() {
+        showModal('Add Technician', `
+    <div class="form-row">
+      <div class="form-group"><label>Full Name</label><input type="text" id="m-tcname"></div>
+      <div class="form-group"><label>Phone</label><input type="text" id="m-tcphone"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Email</label><input type="email" id="m-tcemail"></div>
+      <div class="form-group"><label>Password</label><input type="text" id="m-tcpass" value="tech123"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Specialty</label>
+        <select id="m-tcspec"><option>Plumbing</option><option>Electrical</option><option>Carpentry</option><option>Painting</option><option>HVAC</option><option>General</option></select>
+      </div>
+      <div class="form-group"><label>Status</label>
+        <select id="m-tcstatus"><option value="available">Available</option><option value="busy">Busy</option><option value="off-duty">Off Duty</option></select>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px;">
+      <button class="btn btn-primary" style="flex:1" onclick="saveTech()">Add Technician</button>
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+    </div>
+  `);
+    }
+
+    async function saveTech(editId) {
+        const body = { name:v('m-tcname'), phone:v('m-tcphone'), email:v('m-tcemail'), password:v('m-tcpass'), specialty:v('m-tcspec'), techStatus:v('m-tcstatus') };
+        if (!body.name) { toast('Enter name','error'); return; }
+        try {
+            if (editId) { await api(`/api/users/${editId}`,'PUT',body); toast('Technician updated!','success'); }
+            else { await api('/api/users/technicians','POST',body); toast('Technician added!','success'); }
+            closeModal(); navigateTo('technicians');
+        } catch(e) { toast(e.message,'error'); }
+    }
+
+    async function showEditTech(id) {
+        const t = await api(`/api/users/${id}`);
+        showModal('Edit Technician', `
+    <div class="form-row">
+      <div class="form-group"><label>Full Name</label><input type="text" id="m-tcname" value="${t.name||''}"></div>
+      <div class="form-group"><label>Phone</label><input type="text" id="m-tcphone" value="${t.phone||''}"></div>
+    </div>
+    <div class="form-group"><label>Email (read-only)</label><input type="email" id="m-tcemail" value="${t.email||''}" readonly style="opacity:.6"></div>
+    <div class="form-group"><label>New Password (leave blank to keep)</label><input type="text" id="m-tcpass" placeholder="New password"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Specialty</label>
+        <select id="m-tcspec">${['Plumbing','Electrical','Carpentry','Painting','HVAC','General'].map(s=>`<option ${t.specialty===s?'selected':''}>${s}</option>`).join('')}</select>
+      </div>
+      <div class="form-group"><label>Status</label>
+        <select id="m-tcstatus">
+          <option value="available" ${t.techStatus==='available'?'selected':''}>Available</option>
+          <option value="busy" ${t.techStatus==='busy'?'selected':''}>Busy</option>
+          <option value="off-duty" ${t.techStatus==='off-duty'?'selected':''}>Off Duty</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px;">
+      <button class="btn btn-primary" style="flex:1" onclick="saveTech(${id})">Update</button>
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+    </div>
+  `);
+    }
+
+    async function deleteTech(id) {
+        if (!confirm('Delete this technician?')) return;
+        try { await api(`/api/users/${id}`,'DELETE'); toast('Technician deleted','info'); navigateTo('technicians'); }
+        catch(e) { toast(e.message,'error'); }
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // OWNER — ALL ISSUES
+    // ══════════════════════════════════════════════════════════
+    async function renderAllIssues(c) {
+        try {
+            const issues = await api('/api/issues');
+            c.innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-card red"><div class="stat-icon">🔴</div><div class="stat-num">${issues.filter(i=>i.status==='OPEN').length}</div><div class="stat-label">Open</div></div>
+      <div class="stat-card amber"><div class="stat-icon">🔄</div><div class="stat-num">${issues.filter(i=>i.status==='IN_PROGRESS').length}</div><div class="stat-label">In Progress</div></div>
+      <div class="stat-card green"><div class="stat-icon">✅</div><div class="stat-num">${issues.filter(i=>i.status==='RESOLVED').length}</div><div class="stat-label">Resolved</div></div>
+    </div>
+    <div class="section-card">
+      <div class="section-card-title" style="margin-bottom:20px;">⚠️ All Maintenance Issues</div>
+      ${!issues.length ? emptyState('⚠️','No issues reported yet.') : issues.map(i=>`
+        <div class="issue-card">
+          <div class="issue-header">
+            <div>
+              <div class="issue-title">${i.title}</div>
+              <div class="issue-meta">
+                <span class="issue-meta-item"><span class="priority-dot ${i.priority}"></span>${i.priority}</span>
+                <span class="issue-meta-item">🏢 ${i.propertyName||'—'}</span>
+                <span class="issue-meta-item">👤 ${i.tenantName||'—'}</span>
+                <span class="issue-meta-item">🔧 ${i.technicianName||'Unassigned'}</span>
+                <span class="issue-meta-item">📅 ${fmtDate(i.createdAt)}</span>
+              </div>
+            </div>
+            ${statusBadge(i.status)}
+          </div>
+          <div class="issue-desc">${i.description||''}</div>
+          <div class="issue-actions">
+            <button class="btn btn-secondary btn-sm" onclick="viewIssueDetail(${i.id})">👁 Details</button>
+            <button class="btn btn-primary btn-sm" onclick="showUpdateStatus(${i.id})">📝 Update Status</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteIssue(${i.id})">🗑</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>`;
+        } catch(e) { c.innerHTML = `<p style="color:var(--red)">Error: ${e.message}</p>`; }
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // OWNER — ASSIGN TECHNICIANS
+    // ══════════════════════════════════════════════════════════
+    async function renderAssignTech(c) {
+        try {
+            const [issues, techs] = await Promise.all([api('/api/issues'), api('/api/users/technicians')]);
+            const open = issues.filter(i=>i.status==='OPEN'||i.status==='IN_PROGRESS');
+            c.innerHTML = `
+    <div class="section-card">
+      <div class="section-card-title" style="margin-bottom:20px;">📋 Assign Technicians to Issues</div>
+      ${!open.length ? emptyState('📋','No open issues to assign.') : open.map(i=>`
+        <div class="issue-card">
+          <div class="issue-header">
+            <div>
+              <div class="issue-title">${i.title}</div>
+              <div class="issue-meta">
+                <span class="issue-meta-item">🏢 ${i.propertyName||'—'}</span>
+                <span class="issue-meta-item">👤 ${i.tenantName||'—'}</span>
+              </div>
+            </div>
+            ${statusBadge(i.status)}
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;margin-top:12px;">
+            <select id="tech-sel-${i.id}" style="flex:1;background:var(--navy2);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);padding:10px;font-size:13px;">
+              <option value="">-- Select Technician --</option>
+              ${techs.map(t=>`<option value="${t.id}" ${i.technicianId===t.id?'selected':''}>${t.name} (${t.specialty||'General'}) — ${t.techStatus}</option>`).join('')}
+            </select>
+            <button class="btn btn-primary btn-sm" onclick="assignTech(${i.id})">✅ Assign</button>
+          </div>
+          ${i.technicianName?`<div style="margin-top:8px;font-size:12px;color:var(--green);">Currently: ${i.technicianName}</div>`:''}
+        </div>
+      `).join('')}
+    </div>`;
+        } catch(e) { c.innerHTML = `<p style="color:var(--red)">Error: ${e.message}</p>`; }
+    }
+
+    async function assignTech(issueId) {
+        const techId = document.getElementById(`tech-sel-${issueId}`).value;
+        if (!techId) { toast('Select a technician','error'); return; }
+        try {
+            await api(`/api/issues/${issueId}/assign`,'PUT',{technicianId:Number(techId)});
+            toast('Technician assigned!','success');
+            navigateTo('assign-tech');
+        } catch(e) { toast(e.message,'error'); }
+    }
+
+    async function showUpdateStatus(issueId) {
+        showModal('Update Issue Status', `
+    <div class="form-group"><label>New Status</label>
+      <select id="m-status">
+        <option value="">-- Keep Current --</option>
+        <option value="OPEN">Open</option>
+        <option value="IN_PROGRESS">In Progress</option>
+        <option value="RESOLVED">Resolved</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Message / Note</label>
+      <textarea id="m-statusmsg" rows="3" placeholder="Status update note..."></textarea>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px;">
+      <button class="btn btn-primary" style="flex:1" onclick="saveStatusUpdate(${issueId})">Update</button>
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+    </div>
+  `);
+    }
+
+    async function saveStatusUpdate(issueId) {
+        const body = { newStatus: v('m-status')||null, message: v('m-statusmsg') };
+        try {
+            await api(`/api/issues/${issueId}/status`,'PUT',body);
+            toast('Status updated!','success');
+            closeModal(); navigateTo('all-issues');
+        } catch(e) { toast(e.message,'error'); }
+    }
+
+    async function deleteIssue(id) {
+        if (!confirm('Delete this issue?')) return;
+        try { await api(`/api/issues/${id}`,'DELETE'); toast('Issue deleted','info'); navigateTo('all-issues'); }
+        catch(e) { toast(e.message,'error'); }
+    }
+
+    async function viewIssueDetail(id) {
+        const issue = await api(`/api/issues/${id}`);
+        showViewModal(`🔧 ${issue.title}`, `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+      <div><div style="font-size:11px;color:var(--text3);text-transform:uppercase;margin-bottom:4px;">Status</div>${statusBadge(issue.status)}</div>
+      <div><div style="font-size:11px;color:var(--text3);text-transform:uppercase;margin-bottom:4px;">Priority</div>${priorityBadge(issue.priority)}</div>
+      <div><div style="font-size:11px;color:var(--text3);text-transform:uppercase;margin-bottom:4px;">Property</div><div style="font-size:14px;">${issue.propertyName||'—'}</div></div>
+      <div><div style="font-size:11px;color:var(--text3);text-transform:uppercase;margin-bottom:4px;">Tenant</div><div style="font-size:14px;">${issue.tenantName||'—'}</div></div>
+      <div><div style="font-size:11px;color:var(--text3);text-transform:uppercase;margin-bottom:4px;">Technician</div><div style="font-size:14px;">${issue.technicianName||'Unassigned'}</div></div>
+      <div><div style="font-size:11px;color:var(--text3);text-transform:uppercase;margin-bottom:4px;">Reported</div><div style="font-size:14px;">${fmtDateTime(issue.createdAt)}</div></div>
+    </div>
+    <div class="form-group"><label>Description</label><div class="feedback-box">${issue.description||'—'}</div></div>
+    ${issue.feedback?`<div class="form-group"><label>Technician Feedback</label><div class="feedback-box">${issue.feedback}</div></div>`:''}
+    <div style="font-size:13px;font-weight:700;margin-bottom:12px;margin-top:12px;">📋 Status Timeline</div>
+    <div class="timeline">
+      ${(issue.statusUpdates||[]).map(u=>`
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-time">${fmtDateTime(u.updatedAt)} · ${u.updatedBy||'—'}</div>
+          <div class="timeline-text">${u.message||''}</div>
+        </div>
+      `).join('')}
+    </div>
+  `);
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // TENANT — MY PROPERTY
+    // ══════════════════════════════════════════════════════════
+    async function renderMyProperty(c) {
+        try {
+            const propId = currentUser.propertyId;
+            if (!propId) { c.innerHTML = emptyState('🏡','You have not been assigned a property yet.'); return; }
+            const prop = await api(`/api/properties/${propId}`);
+            c.innerHTML = `
+    <div class="section-card" style="max-width:600px;">
+      <div class="section-card-title" style="margin-bottom:20px;">🏡 My Property</div>
+      <div style="text-align:center;margin-bottom:24px;">
+        <div style="font-size:56px;margin-bottom:12px;">${prop.type==='Villa'?'🏡':prop.type==='Commercial'?'🏗️':'🏢'}</div>
+        <div style="font-size:22px;font-weight:800;margin-bottom:6px;">${prop.name}</div>
+        <div style="color:var(--text2);">📍 ${prop.address}</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div style="background:var(--navy2);border-radius:var(--radius-sm);padding:14px;">
+          <div style="font-size:11px;color:var(--text3);text-transform:uppercase;margin-bottom:6px;">Type</div>
+          <div style="font-weight:600;">${prop.type||'—'}</div>
+        </div>
+        <div style="background:var(--navy2);border-radius:var(--radius-sm);padding:14px;">
+          <div style="font-size:11px;color:var(--text3);text-transform:uppercase;margin-bottom:6px;">Size / Units</div>
+          <div style="font-weight:600;">${prop.units||'—'}</div>
+        </div>
+        <div style="background:var(--navy2);border-radius:var(--radius-sm);padding:14px;">
+          <div style="font-size:11px;color:var(--text3);text-transform:uppercase;margin-bottom:6px;">Status</div>
+          ${prop.status==='occupied'?'<span class="badge badge-green">Occupied</span>':'<span class="badge badge-gray">Vacant</span>'}
+        </div>
+      </div>
+      <div style="margin-top:20px;">
+        <button class="btn btn-primary" onclick="navigateTo('new-issue')">➕ Report an Issue</button>
+      </div>
+    </div>`;
+        } catch(e) { c.innerHTML = `<p style="color:var(--red)">Error: ${e.message}</p>`; }
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // TENANT — MY ISSUES
+    // ══════════════════════════════════════════════════════════
+    async function renderMyIssues(c) {
+        try {
+            const issues = await api('/api/issues/my');
+            c.innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-card amber"><div class="stat-icon">📋</div><div class="stat-num">${issues.length}</div><div class="stat-label">Total Issues</div></div>
+      <div class="stat-card red"><div class="stat-icon">🔴</div><div class="stat-num">${issues.filter(i=>i.status==='OPEN').length}</div><div class="stat-label">Open</div></div>
+      <div class="stat-card green"><div class="stat-icon">✅</div><div class="stat-num">${issues.filter(i=>i.status==='RESOLVED').length}</div><div class="stat-label">Resolved</div></div>
+    </div>
+    <div class="section-card">
+      <div class="section-card-header">
+        <div class="section-card-title">📝 My Issues</div>
+        <button class="btn btn-primary btn-sm" onclick="navigateTo('new-issue')">+ Report Issue</button>
+      </div>
+      ${!issues.length ? emptyState('📝','No issues reported yet.') : issues.map(i=>`
+        <div class="issue-card">
+          <div class="issue-header">
+            <div>
+              <div class="issue-title">${i.title}</div>
+              <div class="issue-meta">
+                <span class="issue-meta-item"><span class="priority-dot ${i.priority}"></span>${i.priority}</span>
+                <span class="issue-meta-item">🔧 ${i.technicianName||'Unassigned'}</span>
+                <span class="issue-meta-item">📅 ${fmtDate(i.createdAt)}</span>
+              </div>
+            </div>
+            ${statusBadge(i.status)}
+          </div>
+          <div class="issue-desc">${i.description||''}</div>
+          ${i.feedback?`<div class="feedback-box" style="margin-bottom:12px;">💬 <strong>Technician:</strong> ${i.feedback}</div>`:''}
+          <div class="issue-actions">
+            <button class="btn btn-secondary btn-sm" onclick="viewIssueDetail(${i.id})">👁 Details</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>`;
+        } catch(e) { c.innerHTML = `<p style="color:var(--red)">Error: ${e.message}</p>`; }
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // TENANT — REPORT NEW ISSUE
+    // ══════════════════════════════════════════════════════════
+    async function renderNewIssue(c) {
+        c.innerHTML = `
+  <div class="section-card" style="max-width:600px;margin:0 auto;">
+    <div class="section-card-title" style="margin-bottom:24px;">➕ Report New Issue</div>
+    <div class="form-group"><label>Issue Title *</label><input type="text" id="ni-title" placeholder="Brief summary of the issue"></div>
+    <div class="form-group"><label>Priority</label>
+      <select id="ni-priority">
+        <option value="LOW">Low — Minor inconvenience</option>
+        <option value="MEDIUM" selected>Medium — Needs attention soon</option>
+        <option value="HIGH">High — Urgent fix needed</option>
+        <option value="URGENT">Urgent — Emergency</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Description *</label>
+      <textarea id="ni-desc" rows="5" placeholder="Describe the issue in detail..."></textarea>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:8px;">
+      <button class="btn btn-primary" style="flex:1;justify-content:center;" onclick="submitIssue()">📤 Submit Issue</button>
+      <button class="btn btn-secondary" onclick="navigateTo('my-issues')">Cancel</button>
+    </div>
+  </div>`;
+    }
+
+    async function submitIssue() {
+        const body = { title:v('ni-title'), description:v('ni-desc'), priority:v('ni-priority'), propertyId:currentUser.propertyId };
+        if (!body.title || !body.description) { toast('Fill all required fields','error'); return; }
+        try {
+            await api('/api/issues','POST',body);
+            toast('Issue reported successfully!','success');
+            navigateTo('my-issues');
+        } catch(e) { toast(e.message,'error'); }
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // TENANT — MY TECHNICIAN
+    // ══════════════════════════════════════════════════════════
+    async function renderMyTechnician(c) {
+        try {
+            const issues = await api('/api/issues/my');
+            const assigned = issues.find(i=>i.technicianId && i.status!=='RESOLVED');
+            if (!assigned || !assigned.technicianId) {
+                c.innerHTML = emptyState('🔧','No technician assigned to your issues yet.');
+                return;
+            }
+            const tech = await api(`/api/users/${assigned.technicianId}`);
+            c.innerHTML = `
+    <div class="section-card" style="max-width:500px;">
+      <div class="section-card-title" style="margin-bottom:20px;">🔧 Your Assigned Technician</div>
+      <div class="tech-card" style="margin-bottom:20px;">
+        <div class="tech-avatar" style="width:56px;height:56px;font-size:22px;">${tech.name[0]}</div>
+        <div class="tech-info">
+          <div class="tech-name" style="font-size:18px;">${tech.name}</div>
+          <div class="tech-spec">${tech.specialty||'General'}</div>
+          <div style="font-size:12px;color:var(--text3);margin-top:4px;">📧 ${tech.email} &nbsp; 📱 ${tech.phone||'—'}</div>
+        </div>
+        <span class="badge ${tech.techStatus==='available'?'badge-green':'badge-amber'}">${tech.techStatus||'—'}</span>
+      </div>
+      <div style="font-size:14px;color:var(--text2);">Assigned for: <strong style="color:var(--text)">${assigned.title}</strong></div>
+    </div>`;
+        } catch(e) { c.innerHTML = `<p style="color:var(--red)">Error: ${e.message}</p>`; }
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // TENANT — ISSUE STATUS
+    // ══════════════════════════════════════════════════════════
+    async function renderIssueStatus(c) {
+        try {
+            const issues = await api('/api/issues/my');
+            c.innerHTML = `
+    <div class="section-card" style="max-width:700px;">
+      <div class="section-card-title" style="margin-bottom:24px;">📡 Issue Status & Updates</div>
+      ${!issues.length ? emptyState('📡','No issues yet.') : issues.map(i=>`
+        <div style="margin-bottom:28px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <div style="font-size:15px;font-weight:700;">${i.title}</div>
+            ${statusBadge(i.status)}
+          </div>
+          <div class="timeline">
+            ${(i.statusUpdates||[]).map(u=>`
+              <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-time">${fmtDateTime(u.updatedAt)} · ${u.updatedBy||'—'}</div>
+                <div class="timeline-text">${u.message||''}</div>
+              </div>
+            `).join('')}
+          </div>
+          ${i.status!=='RESOLVED'?`
+          <div style="margin-top:12px;display:flex;gap:10px;">
+            <input id="upd-${i.id}" type="text" placeholder="Send update to owner..." style="flex:1;background:var(--navy2);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);padding:10px;font-size:13px;">
+            <button class="btn btn-primary btn-sm" onclick="sendTenantUpdate(${i.id})">Send</button>
+          </div>`:''}
+          <div class="divider"></div>
+        </div>
+      `).join('')}
+    </div>`;
+        } catch(e) { c.innerHTML = `<p style="color:var(--red)">Error: ${e.message}</p>`; }
+    }
+
+    async function sendTenantUpdate(issueId) {
+        const msg = document.getElementById(`upd-${issueId}`).value.trim();
+        if (!msg) { toast('Enter a message','error'); return; }
+        try {
+            await api(`/api/issues/${issueId}/update`,'POST',{message:msg});
+            toast('Update sent!','success');
+            navigateTo('issue-status');
+        } catch(e) { toast(e.message,'error'); }
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // TECHNICIAN — MY TASKS
+    // ══════════════════════════════════════════════════════════
+    async function renderMyTasks(c) {
+        try {
+            const issues = await api('/api/issues/assigned');
+            c.innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-card amber"><div class="stat-icon">📋</div><div class="stat-num">${issues.length}</div><div class="stat-label">Total Tasks</div></div>
+      <div class="stat-card red"><div class="stat-icon">🔴</div><div class="stat-num">${issues.filter(i=>i.status==='IN_PROGRESS').length}</div><div class="stat-label">In Progress</div></div>
+      <div class="stat-card green"><div class="stat-icon">✅</div><div class="stat-num">${issues.filter(i=>i.status==='RESOLVED').length}</div><div class="stat-label">Resolved</div></div>
+    </div>
+    <div class="section-card">
+      <div class="section-card-title" style="margin-bottom:20px;">📋 My Assigned Tasks</div>
+      ${!issues.length ? emptyState('📋','No tasks assigned to you yet.') : issues.map(i=>`
+        <div class="issue-card">
+          <div class="issue-header">
+            <div>
+              <div class="issue-title">${i.title}</div>
+              <div class="issue-meta">
+                <span class="issue-meta-item"><span class="priority-dot ${i.priority}"></span>${i.priority}</span>
+                <span class="issue-meta-item">🏢 ${i.propertyName||'—'}</span>
+                <span class="issue-meta-item">👤 ${i.tenantName||'—'}</span>
+              </div>
+            </div>
+            ${statusBadge(i.status)}
+          </div>
+          <div class="issue-desc">${i.description||''}</div>
+          <div class="issue-actions">
+            <button class="btn btn-secondary btn-sm" onclick="viewIssueDetail(${i.id})">👁 Details</button>
+            ${i.status!=='RESOLVED'?`<button class="btn btn-success btn-sm" onclick="techResolve(${i.id})">✅ Mark Resolved</button>`:''}
+          </div>
+        </div>
+      `).join('')}
+    </div>`;
+        } catch(e) { c.innerHTML = `<p style="color:var(--red)">Error: ${e.message}</p>`; }
+    }
+
+    async function techResolve(id) {
+        try {
+            await api(`/api/issues/${id}/resolve`,'PUT');
+            toast('Task marked as resolved!','success');
+            navigateTo('my-tasks');
+        } catch(e) { toast(e.message,'error'); }
+    }
+
+    // ══════════════════════════════════════════════════════════
+    // TECHNICIAN — SUBMIT FEEDBACK
+    // ══════════════════════════════════════════════════════════
+    async function renderSubmitFeedback(c) {
+        try {
+            const issues = await api('/api/issues/assigned');
+            c.innerHTML = `
+    <div class="section-card" style="max-width:600px;margin:0 auto;">
+      <div class="section-card-title" style="margin-bottom:24px;">💬 Submit Task Feedback</div>
+      <div class="form-group"><label>Select Task</label>
+        <select id="fb-issue">
+          <option value="">-- Select a task --</option>
+          ${issues.map(i=>`<option value="${i.id}">${i.title} (${i.status})</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group"><label>Feedback / Report</label>
+        <textarea id="fb-text" rows="5" placeholder="Describe what was done, materials used, time taken..."></textarea>
+      </div>
+      <div class="form-group"><label>Update Status</label>
+        <select id="fb-status">
+          <option value="">-- Keep Current --</option>
+          <option value="IN_PROGRESS">In Progress</option>
+          <option value="RESOLVED">Resolved</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="saveFeedback()">📤 Submit Feedback</button>
+    </div>
+    <div class="section-card" style="max-width:600px;margin:24px auto 0;">
+      <div class="section-card-title" style="margin-bottom:16px;">📋 Previous Feedback</div>
+      ${issues.filter(i=>i.feedback).map(i=>`
+        <div style="margin-bottom:14px;">
+          <div style="font-weight:600;margin-bottom:6px;">${i.title} ${statusBadge(i.status)}</div>
+          <div class="feedback-box">${i.feedback}</div>
+        </div>
+      `).join('') || '<div style="color:var(--text3);font-size:13px;">No feedback submitted yet.</div>'}
+    </div>`;
+        } catch(e) { c.innerHTML = `<p style="color:var(--red)">Error: ${e.message}</p>`; }
+    }
+
+    async function saveFeedback() {
+        const id = v('fb-issue'), fb = v('fb-text'), status = v('fb-status');
+        if (!id || !fb) { toast('Select a task and enter feedback','error'); return; }
+        try {
+            await api(`/api/issues/${id}/feedback`,'PUT',{feedback:fb, newStatus:status||null});
+            toast('Feedback submitted!','success');
+            navigateTo('submit-feedback');
+        } catch(e) { toast(e.message,'error'); }
+    }
+
+    // Date
+    document.getElementById('topbar-date').textContent = new Date().toLocaleDateString('en-IN',{dateStyle:'long'});
+</script>
+</body>
+</html>
